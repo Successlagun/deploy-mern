@@ -15,8 +15,17 @@ import adminRoutes from "./routes/admin.js";
 const app = express();
 
 app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+ cors({
+    origin(origin, callback) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/live-deployfrontend.*\.vercel\.app$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
   })
 );
