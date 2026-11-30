@@ -13,7 +13,10 @@ import orderRoutes from "./routes/orders.js";
 import adminRoutes from "./routes/admin.js";
 
 const app = express();
-
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://live-deployfrontend.vercel.app",
+];
 app.use(
  cors({
     origin(origin, callback) {
