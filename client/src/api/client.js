@@ -1,10 +1,13 @@
 import axios from "axios";
 
+const backendOrigin = import.meta.env.VITE_API_URL
+  ? import.meta.env.VITE_API_URL.replace(/\/+$/, "")
+  : "";
+
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: backendOrigin ? `${backendOrigin}/api` : "/api",
 });
 
-// Attach JWT token if present
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
