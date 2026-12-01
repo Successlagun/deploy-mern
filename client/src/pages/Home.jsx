@@ -16,7 +16,7 @@ export default function Home() {
     api
       .get("/products", { params: category ? { category } : {} })
       .then((res) => setProducts(res.data))
-      .catch((err) => setError(err.message))
+      .catch((err) => setError(err.response?.data?.error || err.message))
       .finally(() => setLoading(false));
   }, [category]);
 

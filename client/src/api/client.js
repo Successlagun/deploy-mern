@@ -1,8 +1,8 @@
 import axios from "axios";
 
-const backendOrigin = import.meta.env.VITE_API_URL
-  ? import.meta.env.VITE_API_URL.replace(/\/+$/, "")
-  : "";
+const backendOrigin = import.meta.env.DEV
+  ? ""
+  : "https://deploy-mern-ocjz.vercel.app";
 
 const api = axios.create({
   baseURL: backendOrigin ? `${backendOrigin}/api` : "/api",
