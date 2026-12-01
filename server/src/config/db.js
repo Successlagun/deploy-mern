@@ -2,29 +2,53 @@ import { MongoClient, ObjectId } from "mongodb";
 
 let mongoClient;
 let mongoDatabase;
+let connectingPromise;
+let indexEnsured = false;
 
 export async function connectDB() {
+  if (mongoDatabase) {
+    return mongoDatabase;
+  }
+
+  if (connectingPromise) {
+    return connectingPromise;
+  }
+
   const uri = process.env.MONGODB_URI;
 
   if (!uri) {
-    throw new Error("MONGODB_URI is required. Set it in server/.env before starting the API.");
-  }
-
-  mongoClient = new MongoClient(uri);
-  try {
-    await mongoClient.connect();
-    mongoDatabase = mongoClient.db();
-    await mongoDatabase.command({ ping: 1 });
-    await mongoDatabase.collection("users").createIndex({ email: 1 }, { unique: true });
-    console.log(`✅ Connected to MongoDB database "${mongoDatabase.databaseName}"`);
-  } catch {
-    await mongoClient.close();
-    mongoClient = undefined;
-    mongoDatabase = undefined;
     throw new Error(
-      "MongoDB connection failed. Check MONGODB_URI and confirm the MongoDB server is running."
+      "MONGODB_URI is required. Set it in server/.env or Vercel Environment Variables."
     );
   }
+
+  connectingPromise = (async () => {
+    const client = new MongoClient(uri);
+    try {
+      await client.connect();
+      const db = client.db();
+      await db.command({ ping: 1 });
+
+      if (!indexEnsured) {
+        await db.collection("users").createIndex({ email: 1 }, { unique: true });
+        indexEnsured = true;
+      }
+
+      mongoClient = client;
+      mongoDatabase = db;
+      console.log(`Connected to MongoDB database "${db.databaseName}"`);
+      return db;
+    } catch (err) {
+      await client.close().catch(() => {});
+      mongoClient = undefined;
+      mongoDatabase = undefined;
+      throw new Error(`MongoDB connection failed: ${err.message}`);
+    } finally {
+      connectingPromise = undefined;
+    }
+  })();
+
+  return connectingPromise;
 }
 
 export async function closeDB() {
@@ -32,6 +56,7 @@ export async function closeDB() {
     await mongoClient.close();
     mongoClient = undefined;
     mongoDatabase = undefined;
+    indexEnsured = false;
   }
 }
 
